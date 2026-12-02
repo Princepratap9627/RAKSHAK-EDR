@@ -4,6 +4,7 @@ from datetime import datetime
 from functools import wraps
 import csv
 import io
+import os
 import random
 import threading
 import time
@@ -13,10 +14,39 @@ from roles import has_permission, get_role_label
 from host_monitor import get_host_info
 from detector import start_sniffing, get_status as detector_status
 
-app = Flask(__name__)
-app.secret_key = "rakshak_enterprise_secret_2026"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///rakshak.db"
+def load_local_env(path=None):
+    env_path = path or os.path.join(BASE_DIR, ".env")
+
+    if not os.path.exists(env_path):
+        return
+
+    with open(env_path, encoding="utf-8") as env_file:
+        for raw_line in env_file:
+            line = raw_line.strip()
+
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+
+
+load_local_env()
+
+app = Flask(__name__)
+
+secret_key = os.getenv("SECRET_KEY")
+if not secret_key:
+    print("[RAKSHAK] SECRET_KEY not set. Using a temporary development key.")
+
+app.secret_key = secret_key or os.urandom(32)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
+    "DATABASE_URL",
+    "sqlite:///rakshak.db"
+)
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db = SQLAlchemy(app)
@@ -77,6 +107,7 @@ STATUSES = ["Blocked", "Investigating", "Detected"]
 packet_count = 0
 threat_count = 0
 last_detector_len = 0
+simulator_started = False
 
 
 # =========================
@@ -215,12 +246,33 @@ def simulate():
                 threat_count += 1
 
 
-threading.Thread(target=simulate, daemon=True).start()
+def start_simulator():
+    global simulator_started
+
+    if simulator_started:
+        return
+
+    simulator_started = True
+    threading.Thread(target=simulate, daemon=True).start()
+
+
+def env_flag(name, default=False):
+    value = os.getenv(name)
+
+    if value is None:
+        return default
+
+    return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
 # =========================
 # Routes
 # =========================
+@app.before_request
+def ensure_background_services():
+    start_simulator()
+
+
 @app.route("/")
 def index():
     if "user" in session:
@@ -383,5 +435,9 @@ if __name__ == "__main__":
     print(" viewer  / viewer123")
     print("=" * 55 + "\n")
 
+    start_simulator()
     start_sniffing()
-    app.run(debug=True, port=5000)
+    app.run(
+        debug=env_flag("FLASK_DEBUG"),
+        port=int(os.getenv("PORT", "5000"))
+    )

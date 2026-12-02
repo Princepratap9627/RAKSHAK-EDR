@@ -1,13 +1,40 @@
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.db
-*.sqlite
-*.sqlite3
-instance/
-.env
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
 .venv/
 venv/
 env/
+ENV/
+
+# Flask/runtime
+.env
+.flaskenv
+instance/*
+!instance/.gitkeep
+
+# Generated logs and exports
+logs/*
+!logs/README.txt
+*.log
+*.csv
+
+# Local tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS/editor files
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
+
+# Accidentally created local folder
+/{static,templates,logs,instance}/
