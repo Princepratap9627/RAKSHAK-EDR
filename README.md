@@ -32,7 +32,7 @@ This project is intended for cybersecurity learning, academic demos, and full-st
 ### 1. Clone the repository
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/Princepratap9627/RAKSHAK-EDR.git
 cd RAKSHAK-EDR
 ```
 
@@ -152,26 +152,14 @@ RAKSHAK-EDR/
     `-- rakshak.db  (generated locally)
 ```
 
-## GitHub Notes
+## Role-Based Access Control (RBAC)
 
-The repository includes a `.gitignore` so local files such as virtual environments, `__pycache__`, SQLite databases, `.env`, and generated logs are not committed.
-
-Before pushing, verify what will be committed:
-
-```bash
-git status
-git add .
-git status
-git commit -m "Prepare project for GitHub"
-git push
-```
-
-If `instance/rakshak.db` or `__pycache__` was already tracked before `.gitignore` was added, remove it from Git tracking without deleting your local copy:
-
-```bash
-git rm --cached instance/rakshak.db
-git rm -r --cached __pycache__
-```
+| Role | Permissions |
+| :--- | :--- |
+| **SOC Admin** (`admin`) | Full access: inject threats, clear logs, export CSV, manage users, change status, monitor network, view dashboard |
+| **Analyst** (`analyst`) | Change incident status, export CSV, view dashboard |
+| **Cisco Engineer** (`cisco`) | Monitor network, export CSV, view dashboard |
+| **Viewer** (`viewer`) | Read-only dashboard access |
 
 ## License
 
